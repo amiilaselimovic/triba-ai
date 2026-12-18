@@ -44,3 +44,20 @@ def test_memo_skracuje_pretragu():
     nodes_first = s.nodes
     s.wins(Board(3, 4))  
     assert s.nodes == nodes_first
+
+
+
+def tanki_srednji_trougao(rows, cols):
+   
+    if cols % 2 == 1:
+        m = cols // 2
+        return (0, m), (rows - 1, m - 1), (rows - 1, m + 1)
+    m = rows // 2
+    return (m, 0), (m - 1, cols - 1), (m + 1, cols - 1)
+
+
+def test_neparne_table_srednji_trougao_je_dobitan():
+    for rows, cols in [(2, 3), (3, 3), (2, 5), (3, 4), (3, 5), (5, 2), (4, 3)]:
+        b = Board(rows, cols)
+        b.play(*tanki_srednji_trougao(rows, cols))
+        assert not Solver().wins(b), (rows, cols)

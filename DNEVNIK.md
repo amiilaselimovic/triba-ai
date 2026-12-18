@@ -22,3 +22,13 @@
   Svaki dozvoljeni potez je i dalje jednako vjerovatan.
 - Seed: svaki igrac ima svoj random.Random(seed), da rezultati budu ponovljivi.
 - Izmjereno: partija dva slucajna igraca na 20 x 20 traje oko 3 s.
+
+## 18.12.2026
+Solver za male table
+Triba nema nerijesenog ishoda, pa je dovoljno znati da li je pozicija dobitna ili gubitna.
+Izabrano: negamax s True/False, prekid cim se nadje dobitni potez (break), i memoizacija
+po skupu odigranih trouglova (ista pozicija dobijena drugim redoslijedom racuna se jednom).
+
+Strategija za neparne table
+Tanki trougao preko srednje kolone (ili srednjeg reda) dijeli tablu na dvije simetricne
+polovine; poslije toga prvi igrac kopira svaki potez protivnika preko sredine.
