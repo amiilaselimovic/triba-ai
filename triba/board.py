@@ -64,9 +64,9 @@ class Board:
             if segments_touch(p, q, t1, t2):
                 return False
         return True
-
-    def legal_moves(self):
-      
+    
+    def legal_moves(self, limit=None):
+        
         free = self.free_points()
         n = len(free)
         ok = [[False] * n for _ in range(n)]
@@ -81,7 +81,11 @@ class Board:
                 for k in range(j + 1, n):
                     if ok[i][k] and ok[j][k] and not collinear(free[i], free[j], free[k]):
                         moves.append((free[i], free[j], free[k]))
-        return moves
+                        if limit is not None and len(moves) > limit:
+                            return None
+        return moves 
+
+    
 
     def has_move(self):
         """True ako postoji bar jedan dozvoljen potez."""
