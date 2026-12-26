@@ -85,11 +85,14 @@ class Board:
                             return None
         return moves 
 
-    
-
     def has_move(self):
-        """True ako postoji bar jedan dozvoljen potez."""
-        return len(self.legal_moves()) > 0
+        """True ako postoji bar jedan dozvoljen potez.
+
+        legal_moves(limit=0) prestaje cim nadje prvi potez (vraca None),
+        a vraca [] ako poteza nema.
+        """
+        return self.legal_moves(limit=0) != []    
+
 
     def copy(self):
         new = Board(self.rows, self.cols, self.removed)

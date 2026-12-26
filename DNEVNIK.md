@@ -64,3 +64,18 @@
   Procjena: parnost pohlepno procijenjenog broja preostalih poteza (neparno = dobro za
   igraca na potezu). Alfa-beta s iterativnim produbljivanjem, 0,2 s po potezu.
   Poznata slabost: procjena ne vidi velike trouglove, pa AI rijetko gubi na 6 x 6.
+
+## 26.12.2026
+
+## Aplikacija
+
+  Razmatrano: tkinter, pygame, web aplikacija.
+  Izabrano: tkinter, jer dolazi s Pythonom (nema instalacije), a Canvas je dovoljan za
+  tacke i trouglove. pygame bi trazio rucno pravljenje dugmadi i menija.
+  Aplikacija ne sadrzi pravila: svaki potez provjerava Board.check_move, pa aplikacija
+  ne moze dozvoliti nedozvoljen potez, a razlog odbijanja dolazi iz istog mjesta.
+  AI racuna u posebnoj niti, da se prozor ne zamrzne; rezultat ide kroz queue u glavnu nit.
+  Partija se cuva kao lista poteza; svaka pozicija se dobija ponovnim igranjem od pocetka.
+  To je jednostavno i dovoljno brzo (najvise oko 100 poteza), a omogucava pregled
+  potez po potez i ucitavanje partija iz eksperimenata.
+  has_move ubrzan (legal_moves s limit=0), jer je na praznoj 20 x 20 trajao predugo.
