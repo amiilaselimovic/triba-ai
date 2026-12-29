@@ -86,16 +86,17 @@ def greedy_count(kill, mask):
 
 class AIPlayer:
     def __init__(self, time_limit=0.2, seed=0, exact_free=200, exact_moves=500,
-                 use_symmetry=True):
+                 use_symmetry=True, node_limit=None):
         """time_limit: sekunde za tacnu pretragu i isto toliko za alfa-beta.
-        exact_free, exact_moves: tacna pretraga tek kad je slobodnih tacaka
-        najvise exact_free i dozvoljenih poteza najvise exact_moves.
-        """
+        node_limit: ako je zadan, umjesto vremena se ogranicava broj pozicija
+        (isti rezultat na svakom racunaru, za ponovljive eksperimente)."""
+
         self.time_limit = time_limit
         self.rng = random.Random(seed)
         self.exact_free = exact_free
         self.exact_moves = exact_moves
         self.use_symmetry = use_symmetry
+        self.node_limit = node_limit
         self.nodes = 0          
         self.last_mode = ""     
 
@@ -136,7 +137,12 @@ class AIPlayer:
     def exact_move(self, moves):
         """Dobitni potez ako ga nadjemo na vrijeme; inace None."""
         kill = build_graph(moves)
-        solver = GraphSolver(kill, deadline=time.perf_counter() + self.time_limit)
+
+        if self.node_limit is not None:
+            solver = GraphSolver(kill, max_nodes=self.node_limit)
+        else:
+            solver = GraphSolver(kill, deadline=time.perf_counter() + self.time_limit)
+
         full = (1 << len(moves)) - 1
         order = list(range(len(moves)))
         self.rng.shuffle(order)
@@ -183,7 +189,10 @@ class AIPlayer:
 
     def negamax(self, kill, mask, depth, alpha, beta, deadline):
         self.nodes += 1
-        if self.nodes % 256 == 0 and time.perf_counter() > deadline:
+        if self.node_limit is not None:
+            if self.nodes > self.node_limit:
+                raise TimeUp()
+        elif self.nodes % 256 == 0 and time.perf_counter() > deadline:
             raise TimeUp()
         if mask == 0:
             return -1000  

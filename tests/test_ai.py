@@ -66,3 +66,19 @@ def test_ai_pobjedjuje_slucajnog_na_neparnoj_tabli():
             b.play(*move)
             turn = 1 - turn
         assert turn == 1  
+
+
+
+def test_node_limit_je_ponovljiv():
+    # Sa node_limit isti seed mora dati istu partiju, bez obzira na brzinu racunara
+    def partija():
+        b = Board(6, 6)
+        players = [AIPlayer(seed=3, node_limit=2000), RandomPlayer(seed=4)]
+        moves = []
+        while True:
+            m = players[len(moves) % 2].choose_move(b)
+            if m is None:
+                return moves
+            b.play(*m)
+            moves.append(m)
+    assert partija() == partija()

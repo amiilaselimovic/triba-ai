@@ -65,12 +65,14 @@ class GraphSolver:
     masku mask & ~kill[i]. Igrac bez poteza (maska 0) gubi.
     """
 
-    def __init__(self, kill, deadline=None):
+    def __init__(self, kill, deadline=None, max_nodes=None):
         self.kill = kill
         self.memo = {}
         self.nodes = 0
-        self.deadline = deadline  
+        self.deadline = deadline  # time.perf_counter() vrijednost, ili None (bez limita)
+        self.max_nodes = max_nodes  # najvise ovoliko pozicija, ili None (bez limita)
 
+         
     def component(self, mask):
         """Komponenta povezanosti (u maski) koja sadrzi najmanji bit."""
         comp = frontier = mask & -mask
@@ -89,6 +91,9 @@ class GraphSolver:
         if mask in self.memo:
             return self.memo[mask]
         self.nodes += 1
+        if self.max_nodes is not None and self.nodes > self.max_nodes:
+            raise TimeUp()
+        
         if self.deadline is not None and self.nodes % 256 == 0 \
                 and time.perf_counter() > self.deadline:
             raise TimeUp()
