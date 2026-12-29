@@ -14,21 +14,65 @@ from triba.geometry import cross
 from triba.players.ai_player import AIPlayer, small_triangles
 from triba.players.random_player import RandomPlayer
 
-CANVAS = 640          
-MARGIN = 30           
-BAR = 14              
-COLORS = [            
-    ("#2b6cb0", "#bee3f8"),
-    ("#dd6b20", "#feebc8"),
+# ---------- Izgled ----------
+BG = "#eef1f6"            # pozadina prozora
+PANEL = "#1e293b"         # bocni panel
+PANEL_TEXT = "#e2e8f0"
+PANEL_MUTED = "#94a3b8"
+CARD = "#ffffff"          # pozadina table
+ACCENT = "#6366f1"        # boja dugmadi
+FONT = "Segoe UI"
+MARGIN = 36               # prazan prostor oko tacaka unutar table
+BAR = 10                  # sirina traka koje pokazuju ko je na potezu
+COLORS = [                # (linija, popuna) za igraca 1 i igraca 2
+    ("#2563eb", "#dbeafe"),
+    ("#ea580c", "#ffedd5"),
 ]
+NAMES = ["plavi", "narandžasti"]
 PLAYER_TYPES = ["Čovjek", "AI", "Slučajni"]
+
+
+def setup_style(root):
+    """Moderan, ravan izgled ttk elemenata."""
+    style = ttk.Style(root)
+    style.theme_use("clam")
+    style.configure(".", font=(FONT, 10), background=PANEL, foreground=PANEL_TEXT)
+    style.configure("Panel.TFrame", background=PANEL)
+    style.configure("Panel.TLabel", background=PANEL, foreground=PANEL_MUTED, font=(FONT, 9))
+    style.configure("Title.TLabel", background=PANEL, foreground="white", font=(FONT, 20, "bold"))
+    style.configure("Section.TLabel", background=PANEL, foreground="white", font=(FONT, 11, "bold"))
+    style.configure("Panel.TCheckbutton", background=PANEL, foreground=PANEL_TEXT,
+                    indicatorbackground="#334155", indicatorforeground="white")
+    style.map("Panel.TCheckbutton", background=[("active", PANEL)],
+              indicatorbackground=[("selected", ACCENT)])
+    style.configure("Accent.TButton", background=ACCENT, foreground="white", borderwidth=0,
+                    focusthickness=0, padding=(10, 8), font=(FONT, 10, "bold"))
+    style.map("Accent.TButton", background=[("active", "#4f46e5"), ("pressed", "#4338ca")])
+    style.configure("Flat.TButton", background="#334155", foreground="white", borderwidth=0,
+                    focusthickness=0, padding=(10, 7))
+    style.map("Flat.TButton", background=[("active", "#475569")])
+    style.configure("Nav.TButton", background=CARD, foreground="#1e293b", borderwidth=0,
+                    focusthickness=0, padding=(12, 6), font=(FONT, 11))
+    style.map("Nav.TButton", background=[("active", "#e2e8f0")])
+    for widget in ("TCombobox", "TSpinbox"):
+        style.configure(widget, fieldbackground="#334155", background="#475569",
+                        foreground="white", arrowcolor="white", bordercolor="#334155",
+                        lightcolor="#334155", darkcolor="#334155", borderwidth=1, padding=4)
+        style.map(widget, fieldbackground=[("readonly", "#334155")],
+                  foreground=[("readonly", "white")])
+    root.option_add("*TCombobox*Listbox.background", "#334155")
+    root.option_add("*TCombobox*Listbox.foreground", "white")
+    root.option_add("*TCombobox*Listbox.selectBackground", ACCENT)
 
 
 class TribaApp(tk.Tk):
     def __init__(self):
         super().__init__()
         self.title("Triba")
-        self.resizable(False, False)
+        self.configure(bg=BG)
+        self.geometry("1100x760")
+        self.minsize(820, 560)
+        setup_style(self)
 
         self.rows_var = tk.IntVar(value=8)
         self.cols_var = tk.IntVar(value=10)
@@ -36,62 +80,102 @@ class TribaApp(tk.Tk):
         self.time_var = tk.DoubleVar(value=0.5)
         self.edit_var = tk.BooleanVar(value=False)
 
-        self.removed = set()     
-        self.moves = []          
-        self.view = 0           
-        self.selected = []      
+        self.removed = set()     # izbacene tacke posebne ploce
+        self.moves = []          # svi odigrani potezi (trouglovi), redom
+        self.view = 0            # koliko poteza se prikazuje (za pregled partije)
+        self.selected = []       # tacke koje je covjek kliknuo u ovom potezu
         self.game_over = False
-        self.message = ""       
+        self.message = ""        # poruka ispod table (npr. zasto je potez odbijen)
         self.ai_queue = queue.Queue()
         self.ai_running = False
-        self.generation = 0      
+        self.generation = 0      # povecava se pri novoj partiji, da stari AI rezultat ne stigne
 
-        self.build_controls()
-        self.canvas = tk.Canvas(self, width=CANVAS + 2 * BAR, height=CANVAS, bg="white",
-                                highlightthickness=0)
-        self.canvas.grid(row=1, column=0, padx=8)
-        self.canvas.bind("<Button-1>", self.on_click)
-        self.status = tk.Label(self, font=("Segoe UI", 12, "bold"))
-        self.status.grid(row=2, column=0, pady=4)
-        self.build_replay_controls()
+        # raspored: bocni panel lijevo (fiksna sirina), tabla desno (siri se s prozorom)
+        self.columnconfigure(1, weight=1)
+        self.rowconfigure(0, weight=1)
+        self.build_panel()
+        self.build_main()
 
         self.new_game()
         self.after(50, self.poll_ai)
 
     # ---------- Kontrole ----------
 
-    def build_controls(self):
-        top = ttk.Frame(self, padding=6)
-        top.grid(row=0, column=0, sticky="w")
-        ttk.Label(top, text="Redovi").grid(row=0, column=0)
-        ttk.Spinbox(top, from_=2, to=20, width=4, textvariable=self.rows_var).grid(row=0, column=1)
-        ttk.Label(top, text="Kolone").grid(row=0, column=2, padx=(8, 0))
-        ttk.Spinbox(top, from_=2, to=20, width=4, textvariable=self.cols_var).grid(row=0, column=3)
+    def build_panel(self):
+        panel = ttk.Frame(self, style="Panel.TFrame", padding=(20, 20))
+        panel.grid(row=0, column=0, sticky="ns")
+
+        ttk.Label(panel, text="Triba", style="Title.TLabel").pack(anchor="w")
+
+        ttk.Label(panel, text="Tabla", style="Section.TLabel").pack(anchor="w", pady=(0, 6))
+        size = ttk.Frame(panel, style="Panel.TFrame")
+        size.pack(fill="x")
+        for i, (label, var) in enumerate((("Redovi", self.rows_var), ("Kolone", self.cols_var))):
+            ttk.Label(size, text=label, style="Panel.TLabel").grid(row=0, column=i, sticky="w")
+            ttk.Spinbox(size, from_=2, to=20, width=6, textvariable=var).grid(
+                row=1, column=i, sticky="w", padx=(0, 10))
+        ttk.Checkbutton(panel, text="Izbacivanje tačaka", variable=self.edit_var,
+                        style="Panel.TCheckbutton", command=self.on_edit_toggle).pack(anchor="w", pady=(10, 0))
+
+        ttk.Label(panel, text="Igrači", style="Section.TLabel").pack(anchor="w", pady=(20, 6))
         for i in range(2):
-            ttk.Label(top, text=f"Igrač {i + 1}").grid(row=0, column=4 + 2 * i, padx=(8, 0))
-            box = ttk.Combobox(top, values=PLAYER_TYPES, width=9, state="readonly",
+            row = ttk.Frame(panel, style="Panel.TFrame")
+            row.pack(fill="x", pady=3)
+            dot = tk.Canvas(row, width=14, height=14, bg=PANEL, highlightthickness=0)
+            dot.create_oval(2, 2, 12, 12, fill=COLORS[i][0], outline="")
+            dot.pack(side="left")
+            ttk.Label(row, text=f"Igrač {i + 1}", style="Panel.TLabel").pack(side="left", padx=(6, 0))
+            box = ttk.Combobox(row, values=PLAYER_TYPES, width=10, state="readonly",
                                textvariable=self.type_vars[i])
-            box.grid(row=0, column=5 + 2 * i)
+            box.pack(side="right")
             box.bind("<<ComboboxSelected>>", lambda e: self.next_turn())
-        ttk.Label(top, text="AI s/potez").grid(row=0, column=8, padx=(8, 0))
-        ttk.Spinbox(top, from_=0.1, to=10, increment=0.1, width=5,
-                    textvariable=self.time_var).grid(row=0, column=9)
+        row = ttk.Frame(panel, style="Panel.TFrame")
+        row.pack(fill="x", pady=3)
+        ttk.Label(row, text="AI sekundi po potezu", style="Panel.TLabel").pack(side="left")
+        ttk.Spinbox(row, from_=0.1, to=10, increment=0.1, width=6,
+                    textvariable=self.time_var).pack(side="right")
 
-        ttk.Button(top, text="Nova partija", command=self.new_game).grid(row=1, column=0, columnspan=2, pady=4)
-        ttk.Checkbutton(top, text="Izbacivanje tačaka", variable=self.edit_var,
-                        command=self.on_edit_toggle).grid(row=1, column=2, columnspan=3)
-        ttk.Button(top, text="Snimi partiju", command=self.save_game).grid(row=1, column=5, columnspan=2)
-        ttk.Button(top, text="Učitaj partiju", command=self.load_game).grid(row=1, column=7, columnspan=2)
+        ttk.Button(panel, text="Nova partija", style="Accent.TButton",
+                   command=self.new_game).pack(fill="x", pady=(24, 8))
+        ttk.Button(panel, text="Snimi partiju", style="Flat.TButton",
+                   command=self.save_game).pack(fill="x", pady=4)
+        ttk.Button(panel, text="Učitaj partiju", style="Flat.TButton",
+                   command=self.load_game).pack(fill="x", pady=4)
 
-    def build_replay_controls(self):
-        bottom = ttk.Frame(self, padding=4)
-        bottom.grid(row=3, column=0)
-        ttk.Button(bottom, text="⏮", width=4, command=lambda: self.go_to(0)).grid(row=0, column=0)
-        ttk.Button(bottom, text="◀", width=4, command=lambda: self.go_to(self.view - 1)).grid(row=0, column=1)
-        self.move_label = ttk.Label(bottom, width=16, anchor="center")
-        self.move_label.grid(row=0, column=2)
-        ttk.Button(bottom, text="▶", width=4, command=lambda: self.go_to(self.view + 1)).grid(row=0, column=3)
-        ttk.Button(bottom, text="⏭", width=4, command=lambda: self.go_to(len(self.moves))).grid(row=0, column=4)
+        legend = tk.Canvas(panel, width=220, height=80, bg=PANEL, highlightthickness=0)
+        legend.pack(side="bottom", anchor="w")
+        items = [("#cbd5e1", "slobodna tačka"), ("#0f172a", "iskorištena tačka"), (None, "izbačena tačka")]
+        for k, (color, text) in enumerate(items):
+            y = 12 + 24 * k
+            if color:
+                legend.create_oval(4, y - 6, 16, y + 6, fill=color, outline="#64748b")
+            else:
+                legend.create_line(4, y - 6, 16, y + 6, fill="#f87171", width=2)
+                legend.create_line(4, y + 6, 16, y - 6, fill="#f87171", width=2)
+            legend.create_text(26, y, text=text, anchor="w", fill=PANEL_MUTED, font=(FONT, 9))
+
+    def build_main(self):
+        main = tk.Frame(self, bg=BG)
+        main.grid(row=0, column=1, sticky="nsew", padx=20, pady=16)
+        main.columnconfigure(0, weight=1)
+        main.rowconfigure(1, weight=1)
+
+        self.status = tk.Label(main, bg=BG, font=(FONT, 15, "bold"), anchor="w", justify="left")
+        self.status.grid(row=0, column=0, sticky="ew", pady=(0, 10))
+
+        self.canvas = tk.Canvas(main, bg=BG, highlightthickness=0)
+        self.canvas.grid(row=1, column=0, sticky="nsew")
+        self.canvas.bind("<Button-1>", self.on_click)
+        self.canvas.bind("<Configure>", lambda e: self.redraw())
+
+        nav = tk.Frame(main, bg=BG)
+        nav.grid(row=2, column=0, pady=(10, 0))
+        ttk.Button(nav, text="⏮", style="Nav.TButton", command=lambda: self.go_to(0)).pack(side="left", padx=2)
+        ttk.Button(nav, text="◀", style="Nav.TButton", command=lambda: self.go_to(self.view - 1)).pack(side="left", padx=2)
+        self.move_label = tk.Label(nav, bg=BG, fg="#334155", font=(FONT, 11), width=14)
+        self.move_label.pack(side="left", padx=8)
+        ttk.Button(nav, text="▶", style="Nav.TButton", command=lambda: self.go_to(self.view + 1)).pack(side="left", padx=2)
+        ttk.Button(nav, text="⏭", style="Nav.TButton", command=lambda: self.go_to(len(self.moves))).pack(side="left", padx=2)
 
     # ---------- Stanje partije ----------
 
@@ -99,7 +183,7 @@ class TribaApp(tk.Tk):
         rows = max(2, min(20, self.rows_var.get()))
         cols = max(2, min(20, self.cols_var.get()))
         if (rows, cols) != getattr(self, "size", None):
-            self.removed = set()  
+            self.removed = set()  # nova velicina: izbacene tacke ne vaze vise
         self.size = (rows, cols)
         self.moves = []
         self.view = 0
@@ -119,7 +203,7 @@ class TribaApp(tk.Tk):
         return board
 
     def current_player(self):
-        return self.view % 2  
+        return self.view % 2  # 0 = igrac 1, 1 = igrac 2
 
     def is_live(self):
         """True ako gledamo posljednju poziciju (a ne pregled ranijeg poteza)."""
@@ -176,7 +260,7 @@ class TribaApp(tk.Tk):
             while True:
                 generation, move = self.ai_queue.get_nowait()
                 if generation != self.generation:
-                    continue 
+                    continue  # rezultat stare partije
                 self.ai_running = False
                 if move is None:
                     self.finish()
@@ -191,9 +275,9 @@ class TribaApp(tk.Tk):
     def point_at(self, x, y):
         """Tacka mreze najbliza kliku, ili None ako je klik daleko od tacaka."""
         rows, cols = self.size
-        s = self.spacing()
-        c = round((x - BAR - MARGIN) / s)
-        r = round((y - MARGIN) / s)
+        s, ox, oy = self.layout()
+        c = round((x - ox) / s)
+        r = round((y - oy) / s)
         if not (0 <= r < rows and 0 <= c < cols):
             return None
         px, py = self.xy((r, c))
@@ -213,7 +297,7 @@ class TribaApp(tk.Tk):
         if self.type_vars[self.current_player()].get() != "Čovjek":
             return
         if p in self.selected:
-            self.selected.remove(p)  
+            self.selected.remove(p)  # drugi klik na istu tacku ponistava izbor
         else:
             self.selected.append(p)
         self.message = ""
@@ -230,7 +314,7 @@ class TribaApp(tk.Tk):
     def on_edit_toggle(self):
         self.redraw()
         if not self.edit_var.get():
-            self.next_turn()  
+            self.next_turn()  # izbacivanje gotovo: ako je racunar na potezu, neka igra
 
     def toggle_removed(self, p):
         if self.moves:
@@ -285,19 +369,28 @@ class TribaApp(tk.Tk):
         self.game_over = False
         self.message = "Učitana partija: koristi ▶ za pregled potez po potez."
         for i in range(2):
-            self.type_vars[i].set("Čovjek")  
+            self.type_vars[i].set("Čovjek")  # ucitana partija se ne nastavlja sama
         self.redraw()
 
     # ---------- Crtanje ----------
 
-    def spacing(self):
+    def layout(self):
+        """Razmak izmedju tacaka i polozaj tacke (0, 0), prema trenutnoj velicini platna.
+
+        Tabla se uvecava s prozorom i uvijek stoji na sredini platna.
+        """
         rows, cols = self.size
-        return min((CANVAS - 2 * MARGIN) / max(cols - 1, 1),
-                   (CANVAS - 2 * MARGIN) / max(rows - 1, 1))
+        w = max(self.canvas.winfo_width(), 100)
+        h = max(self.canvas.winfo_height(), 100)
+        s = min((w - 2 * MARGIN - 2 * BAR) / max(cols - 1, 1),
+                (h - 2 * MARGIN) / max(rows - 1, 1))
+        ox = (w - (cols - 1) * s) / 2
+        oy = (h - (rows - 1) * s) / 2
+        return s, ox, oy
 
     def xy(self, p):
-        s = self.spacing()
-        return BAR + MARGIN + p[1] * s, MARGIN + p[0] * s
+        s, ox, oy = self.layout()
+        return ox + p[1] * s, oy + p[0] * s
 
     def redraw(self):
         cv = self.canvas
@@ -305,72 +398,72 @@ class TribaApp(tk.Tk):
         board = self.board_at(self.view)
         player = self.current_player()
         line, fill = COLORS[player]
-
-        # velicina platna prema velicini table (da nema praznog prostora)
-        s = self.spacing()
         rows, cols = self.size
-        width = 2 * MARGIN + (cols - 1) * s
-        height = 2 * MARGIN + (rows - 1) * s
-        cv.config(width=width + 2 * BAR, height=height)
+        s, ox, oy = self.layout()
 
-        # bocne trake u boji igraca koji je na potezu
-        if not self.game_over:
-            cv.create_rectangle(0, 0, BAR, height, fill=line, width=0)
-            cv.create_rectangle(width + BAR, 0, width + 2 * BAR, height, fill=line, width=0)
+        # bijela "kartica" table i trake u boji igraca koji je na potezu
+        x0, y0 = ox - MARGIN, oy - MARGIN
+        x1, y1 = ox + (cols - 1) * s + MARGIN, oy + (rows - 1) * s + MARGIN
+        if not self.game_over and self.is_live():
+            cv.create_rectangle(x0 - BAR, y0, x0, y1, fill=line, width=0)
+            cv.create_rectangle(x1, y0, x1 + BAR, y1, fill=line, width=0)
+        cv.create_rectangle(x0, y0, x1, y1, fill=CARD, outline="#dbe1ea")
 
-        # trouglovi
+        # trouglovi: veci se crtaju prvi, da trougao unutar drugog ostane vidljiv
         shown = list(enumerate(self.moves[:self.view]))
         shown.sort(key=lambda item: -abs(cross(*item[1])))
         for i, t in shown:
             ln, fl = COLORS[i % 2]
             coords = [v for p in t for v in self.xy(p)]
             line_width = 3 if i == self.view - 1 else 2  # posljednji potez deblje
-            cv.create_polygon(coords, fill=fl, outline=ln, width=line_width)
+            cv.create_polygon(coords, fill=fl, outline=ln, width=line_width, joinstyle="round")
 
         # tacke
-        rad = max(2, min(6, s / 6))
+        rad = max(2.5, min(7, s / 6))
         for r in range(rows):
             for c in range(cols):
                 p = (r, c)
                 x, y = self.xy(p)
                 if p in self.removed:
-                    cv.create_line(x - rad, y - rad, x + rad, y + rad, fill="#c53030", width=2)
-                    cv.create_line(x - rad, y + rad, x + rad, y - rad, fill="#c53030", width=2)
+                    cv.create_line(x - rad, y - rad, x + rad, y + rad, fill="#ef4444", width=2)
+                    cv.create_line(x - rad, y + rad, x + rad, y - rad, fill="#ef4444", width=2)
                 elif p in board.dead:
-                    cv.create_oval(x - rad, y - rad, x + rad, y + rad, fill="#2d3748", outline="")
+                    cv.create_oval(x - rad, y - rad, x + rad, y + rad, fill="#0f172a", outline="")
                 else:
-                    cv.create_oval(x - rad, y - rad, x + rad, y + rad, fill="#cbd5e0", outline="#718096")
+                    cv.create_oval(x - rad, y - rad, x + rad, y + rad, fill="#cbd5e1", outline="#94a3b8")
         for p in self.selected:
             x, y = self.xy(p)
-            cv.create_oval(x - rad - 3, y - rad - 3, x + rad + 3, y + rad + 3, outline=line, width=3)
+            cv.create_oval(x - rad - 4, y - rad - 4, x + rad + 4, y + rad + 4, outline=line, width=3)
 
-        # tekst ispod table
+        # tekst iznad table
         if not self.is_live():
-            self.status.config(text=f"Pregled partije: stanje nakon poteza {self.view}"
-                               + (f"\n{self.message}" if self.message else ""), fg="#4a5568")
+            text, color = f"Pregled partije: stanje nakon poteza {self.view}", "#475569"
         elif self.game_over:
-            self.status.config(text=self.message, fg="#276749")
+            text, color = self.message, "#15803d"
         elif self.edit_var.get():
-            self.status.config(text="Klikni tačke koje želiš izbaciti, pa isključi izbacivanje.",
-                               fg="#c53030")
+            text, color = "Klikni tačke koje želiš izbaciti, pa isključi izbacivanje.", "#dc2626"
         else:
             kind = self.type_vars[player].get()
-            who = "plavi" if player == 0 else "narandžasti"
-            text = f"Na potezu: Igrač {player + 1} ({who}, {kind})"
+            text = f"Na potezu: Igrač {player + 1} ({NAMES[player]}, {kind})"
             if self.ai_running:
-                text += ", razmišlja..."
-            if self.message:
-                text += f"\n{self.message}"
-            self.status.config(text=text, fg=line)
+                text += " · razmišlja..."
+            color = line
+        if self.message and not self.game_over:
+            text += f"\n{self.message}"
+        self.status.config(text=text, fg=color)
         self.move_label.config(text=f"Potez {self.view} / {len(self.moves)}")
+
 
 def main():
     try:
         import ctypes
+        # Windows sa skaliranjem ekrana (125 %, 150 %) inace razvuce prozor kao sliku,
+        # pa tacke izgledaju mutno i razvuceno. Ovim Windows crta prozor u punoj rezoluciji.
         ctypes.windll.shcore.SetProcessDpiAwareness(1)
     except (AttributeError, OSError):
-        pass 
+        pass  # nije Windows
     TribaApp().mainloop()
+
 
 if __name__ == "__main__":
     main()
