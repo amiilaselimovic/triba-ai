@@ -1,0 +1,38 @@
+﻿=== partija_192.json
+Tabla 10 x 10, AI je prvi igrac, 20 poteza
+potez   1: AI ((6, 6), (6, 7), (7, 6)), poteza na tabli: >1500, AI prije: ?, protivnik poslije: ?
+potez   3: AI ((2, 8), (2, 9), (3, 9)), poteza na tabli: >1500, AI prije: ?, protivnik poslije: ?
+potez   5: AI ((8, 4), (9, 3), (9, 4)), poteza na tabli: >1500, AI prije: ?, protivnik poslije: ?
+potez   7: AI ((3, 7), (3, 8), (4, 7)), poteza na tabli: >1500, AI prije: ?, protivnik poslije: ?
+potez   9: AI ((8, 2), (9, 1), (9, 2)), poteza na tabli: 1036, AI prije: ?, protivnik poslije: ?
+potez  11: AI ((3, 1), (4, 0), (4, 1)), poteza na tabli: 817, AI prije: ?, protivnik poslije: ?
+potez  13: AI ((5, 4), (7, 3), (8, 3)), poteza na tabli: 369, AI prije: D, protivnik poslije: D  <-- GRESKA: pozicija je bila dobitna, a potez je predaje
+potez  15: AI ((0, 5), (0, 8), (1, 8)), poteza na tabli: 71, AI prije: G, protivnik poslije: D
+potez  17: AI ((1, 1), (2, 0), (3, 0)), poteza na tabli: 14, AI prije: G, protivnik poslije: D
+potez  19: AI ((7, 0), (8, 0), (8, 1)), poteza na tabli: 10, AI prije: G, protivnik poslije: D
+Prva greska AI igraca: potez 13.
+=== partija_461.json
+Tabla 10 x 10, AI je drugi igrac, 19 poteza
+potez   2: AI ((2, 6), (3, 5), (3, 6)), poteza na tabli: >1500, AI prije: ?, protivnik poslije: ?
+potez   4: AI ((7, 3), (7, 4), (8, 3)), poteza na tabli: >1500, AI prije: ?, protivnik poslije: ?
+potez   6: AI ((6, 8), (6, 9), (7, 8)), poteza na tabli: >1500, AI prije: ?, protivnik poslije: ?
+potez   8: AI ((2, 3), (3, 3), (3, 4)), poteza na tabli: >1500, AI prije: ?, protivnik poslije: ?
+potez  10: AI ((6, 2), (6, 3), (7, 2)), poteza na tabli: 822, AI prije: ?, protivnik poslije: ?
+potez  12: AI ((0, 3), (4, 5), (5, 5)), poteza na tabli: 370, AI prije: D, protivnik poslije: D  <-- GRESKA: pozicija je bila dobitna, a potez je predaje
+potez  14: AI ((2, 7), (6, 6), (8, 5)), poteza na tabli: 31, AI prije: G, protivnik poslije: D
+potez  16: AI ((0, 2), (1, 2), (1, 3)), poteza na tabli: 6, AI prije: G, protivnik poslije: D
+potez  18: AI ((8, 4), (9, 3), (9, 4)), poteza na tabli: 3, AI prije: G, protivnik poslije: D
+Prva greska AI igraca: potez 12.
+=== partija_680.json
+Tabla 10 x 10, AI je prvi igrac, 20 poteza
+potez   1: AI ((3, 2), (3, 3), (4, 2)), poteza na tabli: >1500, AI prije: ?, protivnik poslije: ?
+potez   3: AI ((7, 0), (8, 0), (8, 1)), poteza na tabli: >1500, AI prije: ?, protivnik poslije: ?
+potez   5: AI ((7, 8), (7, 9), (8, 9)), poteza na tabli: >1500, AI prije: ?, protivnik poslije: ?
+potez   7: AI ((1, 1), (2, 1), (2, 2)), poteza na tabli: >1500, AI prije: ?, protivnik poslije: ?
+potez   9: AI ((6, 2), (6, 3), (7, 3)), poteza na tabli: >1500, AI prije: ?, protivnik poslije: ?
+potez  11: AI ((5, 3), (5, 4), (6, 4)), poteza na tabli: 1103, AI prije: ?, protivnik poslije: ?
+potez  13: AI ((1, 8), (1, 9), (2, 9)), poteza na tabli: 844, AI prije: D, protivnik poslije: D  <-- GRESKA: pozicija je bila dobitna, a potez je predaje
+potez  15: AI ((8, 5), (9, 3), (9, 4)), poteza na tabli: 31, AI prije: G, protivnik poslije: D
+potez  17: AI ((8, 8), (9, 7), (9, 8)), poteza na tabli: 13, AI prije: G, protivnik poslije: D
+potez  19: AI ((3, 4), (4, 3), (4, 4)), poteza na tabli: 2, AI prije: G, protivnik poslije: D
+Prva greska AI igraca: potez 13.
