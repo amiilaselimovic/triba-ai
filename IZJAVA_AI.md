@@ -1,0 +1,1 @@
+Tokom izrade ovog projekta korišten je AI asistent Claude (Anthropic).
